@@ -114,10 +114,22 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
     ...((rest.headers as Record<string, string>) ?? {}),
   }
 
+  const isPublicAuthMutation =
+    path === '/api/auth/unified-login' ||
+    path === '/api/auth/login' ||
+    path === '/api/player-auth/login' ||
+    path === '/api/player-auth/register' ||
+    path.startsWith('/api/player-auth/otp/') ||
+    path.startsWith('/api/player-auth/forgot-password/')
+
   const isAdminPath = path.startsWith('/api/admin') || path.startsWith('/admin') || path.startsWith('/api/auth/')
   const playerToken = getPlayerToken()
   const adminToken = getAdminToken()
-  const token = isAdminPath ? (adminToken || playerToken) : (playerToken || adminToken)
+  const token = isPublicAuthMutation
+    ? null
+    : isAdminPath
+      ? (adminToken || playerToken)
+      : (playerToken || adminToken)
 
   if (token && !headers['authorization'] && !headers['Authorization']) {
     headers['authorization'] = `Bearer ${token}`
@@ -481,6 +493,7 @@ export interface PlayerSession {
 }
 
 let playerRefreshInFlight: Promise<void> | null = null
+let playerRefreshEpoch = 0
 
 export function usePlayerSession(): PlayerSession {
   const [state, setState] = useState<Omit<PlayerSession, 'loading' | 'refresh' | 'logout'>>({
@@ -500,6 +513,7 @@ export function usePlayerSession(): PlayerSession {
       return
     }
 
+    const myEpoch = playerRefreshEpoch
     const run = async () => {
       try {
         type PlayerMePayload = {
@@ -513,15 +527,24 @@ export function usePlayerSession(): PlayerSession {
         const onAdminPage = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')
         if (!me.isAuthenticated && !onAdminPage) {
           try {
-            const refRes = await api<{ refreshed?: boolean }>('/api/player-auth/refresh', { method: 'POST' })
-            if (refRes?.refreshed) {
+            const refRes = await api<{ refreshed?: boolean; accessToken?: string }>('/api/player-auth/refresh', {
+              method: 'POST',
+            })
+            if (refRes?.accessToken) {
+              setPlayerToken(refRes.accessToken)
+            }
+            if (refRes?.refreshed || refRes?.accessToken) {
               me = await api<PlayerMePayload>('/api/player-auth/me')
+            } else if (getPlayerToken()) {
+              setPlayerToken(null)
             }
           } catch {
-            // No valid refresh cookie; remain signed out
+            if (getPlayerToken()) {
+              setPlayerToken(null)
+            }
           }
         }
-        if (mounted.current) {
+        if (mounted.current && myEpoch === playerRefreshEpoch) {
           const nextAuthed = Boolean(me.isAuthenticated)
           const prevAuthed = wasAuthedRef.current
           wasAuthedRef.current = nextAuthed
@@ -537,19 +560,22 @@ export function usePlayerSession(): PlayerSession {
           }
         }
       } catch {
-        if (mounted.current) {
+        if (mounted.current && myEpoch === playerRefreshEpoch) {
           wasAuthedRef.current = false
           setState({ isAuthenticated: false, user: null, player: null, currentMembership: null, activeCaptaincy: null })
         }
       } finally {
-        if (mounted.current) setLoading(false)
+        if (mounted.current && myEpoch === playerRefreshEpoch) setLoading(false)
       }
     }
 
-    playerRefreshInFlight = run().finally(() => {
-      playerRefreshInFlight = null
+    const promise = run().finally(() => {
+      if (playerRefreshInFlight === promise) {
+        playerRefreshInFlight = null
+      }
     })
-    await playerRefreshInFlight
+    playerRefreshInFlight = promise
+    await promise
   }, [])
 
   useEffect(() => {
@@ -570,6 +596,8 @@ export function usePlayerSession(): PlayerSession {
   }, [refresh])
 
   const setSessionSync = useCallback((payload: { user: PlayerSessionUser | null; player: PlayerSessionProfile | null }) => {
+    playerRefreshEpoch += 1
+    playerRefreshInFlight = null
     if (!mounted.current) return
     wasAuthedRef.current = Boolean(payload.player)
     setState((prev) => ({
@@ -582,6 +610,8 @@ export function usePlayerSession(): PlayerSession {
   }, [])
 
   const logout = useCallback(async () => {
+    playerRefreshEpoch += 1
+    playerRefreshInFlight = null
     setPlayerToken(null)
     await api('/api/player-auth/logout', { method: 'POST' }).catch(() => undefined)
     await refresh()

@@ -398,6 +398,277 @@ export function MatchesAdmin({
 }
 
 // ---------------------------------------------------------------------------
+// Shared Match Officials (Umpires) helper — supports neutral teams & text input
+// ---------------------------------------------------------------------------
+
+const CUSTOM_UMPIRE_TEAM = '__CUSTOM__'
+const MANUAL_UMPIRE_PLAYER = '__MANUAL__'
+
+interface UmpireDraft {
+  teamId: string
+  playerId: string
+  name: string
+}
+
+function draftFromUmpire(umpire?: MatchUmpire | null): UmpireDraft {
+  return {
+    teamId: umpire?.teamId ?? '',
+    playerId: umpire?.playerId ?? '',
+    name: umpire?.name ?? '',
+  }
+}
+
+function toUmpirePayload(draft: UmpireDraft, teams: TeamRow[]): MatchUmpire | null {
+  const cleanName = draft.name.trim()
+  if (!cleanName) return null
+  const teamObj = draft.teamId ? teams.find((t) => t.id === draft.teamId) : undefined
+  return {
+    name: cleanName,
+    teamId: draft.teamId || null,
+    teamName: teamObj?.name ?? null,
+    playerId: draft.teamId && draft.playerId ? draft.playerId : null,
+  }
+}
+
+function UmpireSlotCard({
+  badgeNumber,
+  badgeClassName,
+  label,
+  draft,
+  eligibleTeams,
+  allTeams,
+  onChange,
+}: {
+  badgeNumber: number
+  badgeClassName: string
+  label: string
+  draft: UmpireDraft
+  eligibleTeams: TeamRow[]
+  allTeams: TeamRow[]
+  onChange: (next: UmpireDraft) => void
+}) {
+  const teamObj = draft.teamId ? allTeams.find((t) => t.id === draft.teamId) : undefined
+  const teamPlayers = teamObj?.players ?? []
+
+  return (
+    <div className="p-2.5 rounded-lg bg-white border border-gray-200 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+          <span
+            className={`w-4 h-4 rounded-full text-white flex items-center justify-center text-[10px] font-black ${badgeClassName}`}
+          >
+            {badgeNumber}
+          </span>
+          {label}
+        </span>
+        <div className="flex items-center gap-1.5">
+          {teamObj ? (
+            <span className="text-[10px] font-semibold text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded">
+              {teamObj.name}
+            </span>
+          ) : draft.name.trim() ? (
+            <span className="text-[10px] font-semibold text-[#7A1426] bg-[#7A1426]/10 px-1.5 py-0.5 rounded">
+              Custom Text
+            </span>
+          ) : null}
+          {(draft.teamId || draft.name) && (
+            <button
+              type="button"
+              onClick={() => onChange({ teamId: '', playerId: '', name: '' })}
+              className="text-[10px] font-semibold text-gray-400 hover:text-gray-700 underline cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="space-y-1">
+          <Label className="text-[10px] text-gray-500">Source / Neutral Team</Label>
+          <Select
+            value={draft.teamId || CUSTOM_UMPIRE_TEAM}
+            onValueChange={(val) => {
+              if (val === CUSTOM_UMPIRE_TEAM) {
+                onChange({
+                  teamId: '',
+                  playerId: '',
+                  name: draft.playerId ? '' : draft.name,
+                })
+                return
+              }
+              const t = allTeams.find((x) => x.id === val)
+              if (t?.players && t.players.length > 0) {
+                onChange({
+                  teamId: val,
+                  playerId: t.players[0].id,
+                  name: t.players[0].name,
+                })
+              } else {
+                onChange({
+                  teamId: val,
+                  playerId: '',
+                  name: draft.playerId ? '' : draft.name,
+                })
+              }
+            }}
+          >
+            <SelectTrigger aria-label={`${label} source`} className="text-xs bg-white h-8">
+              <SelectValue placeholder="Custom / External Official" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={CUSTOM_UMPIRE_TEAM}>Custom / Text Name (No Team)</SelectItem>
+              {eligibleTeams.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {teamPlayers.length > 0 ? (
+          <div className="space-y-1">
+            <Label className="text-[10px] text-gray-500">Pick Team Player (Optional)</Label>
+            <Select
+              value={draft.playerId || MANUAL_UMPIRE_PLAYER}
+              onValueChange={(pId) => {
+                if (pId === MANUAL_UMPIRE_PLAYER) {
+                  onChange({ ...draft, playerId: '', name: '' })
+                  return
+                }
+                const p = teamPlayers.find((x) => x.id === pId)
+                onChange({
+                  ...draft,
+                  playerId: pId,
+                  name: p?.name ?? draft.name,
+                })
+              }}
+            >
+              <SelectTrigger aria-label={`${label} player`} className="text-xs bg-white h-8">
+                <SelectValue placeholder="Select player or type below" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={MANUAL_UMPIRE_PLAYER}>Custom name (type below)</SelectItem>
+                {teamPlayers.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.jerseyNumber !== null && p.jerseyNumber !== undefined ? `#${p.jerseyNumber} ` : ''}
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : (
+          <div className="space-y-1">
+            <Label className="text-[10px] text-gray-500">Umpire Name</Label>
+            <Input
+              aria-label={`${label} name`}
+              value={draft.name}
+              onChange={(e) => onChange({ ...draft, playerId: '', name: e.target.value })}
+              placeholder="Type umpire full name"
+              className="text-xs bg-white h-8"
+            />
+          </div>
+        )}
+      </div>
+
+      {teamPlayers.length > 0 && (
+        <div className="space-y-1">
+          <Label className="text-[10px] text-gray-500">Umpire Name (Editable Text)</Label>
+          <Input
+            aria-label={`${label} name`}
+            value={draft.name}
+            onChange={(e) => {
+              const nextName = e.target.value
+              const linkedPlayer = draft.playerId
+                ? teamPlayers.find((x) => x.id === draft.playerId)
+                : undefined
+              const keepPlayerId = linkedPlayer && linkedPlayer.name === nextName ? draft.playerId : ''
+              onChange({ ...draft, playerId: keepPlayerId, name: nextName })
+            }}
+            placeholder="Selected player or type custom name"
+            className="text-xs bg-white h-8"
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function UmpireOfficialsSection({
+  title,
+  helperBanner,
+  mainDraft,
+  legDraft,
+  eligibleTeamsForMain,
+  eligibleTeamsForLeg,
+  allTeams,
+  onChangeMain,
+  onChangeLeg,
+  onSwap,
+}: {
+  title: string
+  helperBanner?: React.ReactNode
+  mainDraft: UmpireDraft
+  legDraft: UmpireDraft
+  eligibleTeamsForMain: TeamRow[]
+  eligibleTeamsForLeg: TeamRow[]
+  allTeams: TeamRow[]
+  onChangeMain: (next: UmpireDraft) => void
+  onChangeLeg: (next: UmpireDraft) => void
+  onSwap: () => void
+}) {
+  return (
+    <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <ShieldCheck className="h-4 w-4 text-[#7A1426]" />
+          <Label className="font-bold text-xs text-gray-900">{title}</Label>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onSwap}
+          disabled={!mainDraft.name.trim() && !legDraft.name.trim() && !mainDraft.teamId && !legDraft.teamId}
+          className="h-6 text-[10px] font-bold text-[#7A1426] border-[#7A1426]/30 hover:bg-[#7A1426]/10 px-2 flex items-center gap-1 rounded-md cursor-pointer"
+        >
+          <ArrowLeftRight className="h-2.5 w-2.5" />
+          Switch Roles (Main ↔ Leg)
+        </Button>
+      </div>
+
+      {helperBanner ?? (
+        <p className="text-[10px] text-gray-500 leading-tight">
+          Assign umpires from neutral teams (not playing or live elsewhere) or write any umpire&apos;s name directly in text.
+        </p>
+      )}
+
+      <UmpireSlotCard
+        badgeNumber={1}
+        badgeClassName="bg-[#7A1426]"
+        label="Main Umpire"
+        draft={mainDraft}
+        eligibleTeams={eligibleTeamsForMain}
+        allTeams={allTeams}
+        onChange={onChangeMain}
+      />
+
+      <UmpireSlotCard
+        badgeNumber={2}
+        badgeClassName="bg-gray-700"
+        label="Leg Umpire"
+        draft={legDraft}
+        eligibleTeams={eligibleTeamsForLeg}
+        allTeams={allTeams}
+        onChange={onChangeLeg}
+      />
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Create / edit dialog
 // ---------------------------------------------------------------------------
 
@@ -449,13 +720,8 @@ function MatchFormDialog({
   const editable = !initial || ['SCHEDULED', 'TOSS_DONE'].includes(initial.status)
 
   // Umpires state
-  const [mainUmpireTeamId, setMainUmpireTeamId] = useState(initial?.mainUmpire?.teamId ?? '')
-  const [mainUmpirePlayerId, setMainUmpirePlayerId] = useState(initial?.mainUmpire?.playerId ?? '')
-  const [mainUmpireName, setMainUmpireName] = useState(initial?.mainUmpire?.name ?? '')
-
-  const [legUmpireTeamId, setLegUmpireTeamId] = useState(initial?.legUmpire?.teamId ?? '')
-  const [legUmpirePlayerId, setLegUmpirePlayerId] = useState(initial?.legUmpire?.playerId ?? '')
-  const [legUmpireName, setLegUmpireName] = useState(initial?.legUmpire?.name ?? '')
+  const [mainUmpire, setMainUmpire] = useState<UmpireDraft>(() => draftFromUmpire(initial?.mainUmpire))
+  const [legUmpire, setLegUmpire] = useState<UmpireDraft>(() => draftFromUmpire(initial?.legUmpire))
 
   // Exclude teams that are currently LIVE or PAUSED in other matches
   const effectiveLiveTeamIds = useMemo(() => {
@@ -471,20 +737,16 @@ function MatchFormDialog({
 
   // Reset umpire if user picked playing teams as umpire's team
   useEffect(() => {
-    if (mainUmpireTeamId && (mainUmpireTeamId === teamAId || mainUmpireTeamId === teamBId)) {
-      setMainUmpireTeamId('')
-      setMainUmpirePlayerId('')
-      setMainUmpireName('')
+    if (mainUmpire.teamId && (mainUmpire.teamId === teamAId || mainUmpire.teamId === teamBId)) {
+      setMainUmpire({ teamId: '', playerId: '', name: '' })
     }
-  }, [teamAId, teamBId, mainUmpireTeamId])
+  }, [teamAId, teamBId, mainUmpire.teamId])
 
   useEffect(() => {
-    if (legUmpireTeamId && (legUmpireTeamId === teamAId || legUmpireTeamId === teamBId)) {
-      setLegUmpireTeamId('')
-      setLegUmpirePlayerId('')
-      setLegUmpireName('')
+    if (legUmpire.teamId && (legUmpire.teamId === teamAId || legUmpire.teamId === teamBId)) {
+      setLegUmpire({ teamId: '', playerId: '', name: '' })
     }
-  }, [teamAId, teamBId, legUmpireTeamId])
+  }, [teamAId, teamBId, legUmpire.teamId])
 
   const eligibleTeamsForMain = useMemo(() => {
     return teams.filter(
@@ -492,9 +754,9 @@ function MatchFormDialog({
         t.id !== teamAId &&
         t.id !== teamBId &&
         !effectiveLiveTeamIds.has(t.id) &&
-        (!legUmpireTeamId || t.id !== legUmpireTeamId)
+        (!legUmpire.teamId || t.id !== legUmpire.teamId)
     )
-  }, [teams, teamAId, teamBId, effectiveLiveTeamIds, legUmpireTeamId])
+  }, [teams, teamAId, teamBId, effectiveLiveTeamIds, legUmpire.teamId])
 
   const eligibleTeamsForLeg = useMemo(() => {
     return teams.filter(
@@ -502,25 +764,13 @@ function MatchFormDialog({
         t.id !== teamAId &&
         t.id !== teamBId &&
         !effectiveLiveTeamIds.has(t.id) &&
-        (!mainUmpireTeamId || t.id !== mainUmpireTeamId)
+        (!mainUmpire.teamId || t.id !== mainUmpire.teamId)
     )
-  }, [teams, teamAId, teamBId, effectiveLiveTeamIds, mainUmpireTeamId])
-
-  const mainTeamObj = teams.find((t) => t.id === mainUmpireTeamId)
-  const legTeamObj = teams.find((t) => t.id === legUmpireTeamId)
+  }, [teams, teamAId, teamBId, effectiveLiveTeamIds, mainUmpire.teamId])
 
   const swapRoles = () => {
-    const tempTeam = mainUmpireTeamId
-    const tempPlayer = mainUmpirePlayerId
-    const tempName = mainUmpireName
-
-    setMainUmpireTeamId(legUmpireTeamId)
-    setMainUmpirePlayerId(legUmpirePlayerId)
-    setMainUmpireName(legUmpireName)
-
-    setLegUmpireTeamId(tempTeam)
-    setLegUmpirePlayerId(tempPlayer)
-    setLegUmpireName(tempName)
+    setMainUmpire(legUmpire)
+    setLegUmpire(mainUmpire)
   }
 
   return (
@@ -637,166 +887,17 @@ function MatchFormDialog({
           </div>
 
           {/* Match Officials / Umpires Section */}
-          <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[#7A1426]" />
-                <Label className="font-bold text-xs text-gray-900">Match Officials (Umpires)</Label>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={swapRoles}
-                disabled={!mainUmpireName && !legUmpireName}
-                className="h-6 text-[10px] font-bold text-[#7A1426] border-[#7A1426]/30 hover:bg-[#7A1426]/10 px-2 flex items-center gap-1 rounded-md"
-              >
-                <ArrowLeftRight className="h-2.5 w-2.5" />
-                Switch Roles (Main ↔ Leg)
-              </Button>
-            </div>
-            <p className="text-[10px] text-gray-500 leading-tight">
-              Select 2 umpires from different neutral teams (cannot be from playing teams or teams in a live match).
-            </p>
-
-            {/* 1) Main Umpire */}
-            <div className="p-2.5 rounded-lg bg-white border border-gray-200 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-800 flex items-center gap-1">
-                  <span className="w-4 h-4 rounded-full bg-[#7A1426] text-white flex items-center justify-center text-[10px] font-black">1</span>
-                  Main Umpire
-                </span>
-                {mainTeamObj && (
-                  <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                    {mainTeamObj.name}
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label className="text-[10px] text-gray-500">From Neutral Team</Label>
-                  <Select
-                    value={mainUmpireTeamId}
-                    onValueChange={(val) => {
-                      setMainUmpireTeamId(val)
-                      setMainUmpirePlayerId('')
-                      const t = teams.find((x) => x.id === val)
-                      if (t?.players && t.players.length > 0) {
-                        setMainUmpirePlayerId(t.players[0].id)
-                        setMainUmpireName(t.players[0].name)
-                      }
-                    }}
-                  >
-                    <SelectTrigger className="text-xs bg-white h-8"><SelectValue placeholder="Select neutral team" /></SelectTrigger>
-                    <SelectContent>
-                      {eligibleTeamsForMain.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1">
-                  <Label className="text-[10px] text-gray-500">Umpire / Player Name</Label>
-                  {mainTeamObj?.players && mainTeamObj.players.length > 0 ? (
-                    <Select
-                      value={mainUmpirePlayerId}
-                      onValueChange={(pId) => {
-                        setMainUmpirePlayerId(pId)
-                        const p = mainTeamObj.players?.find((x) => x.id === pId)
-                        if (p) setMainUmpireName(p.name)
-                      }}
-                    >
-                      <SelectTrigger className="text-xs bg-white h-8"><SelectValue placeholder="Select official / player" /></SelectTrigger>
-                      <SelectContent>
-                        {mainTeamObj.players.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.jerseyNumber !== null && p.jerseyNumber !== undefined ? `#${p.jerseyNumber} ` : ''}{p.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      value={mainUmpireName}
-                      onChange={(e) => setMainUmpireName(e.target.value)}
-                      placeholder="Official full name"
-                      className="text-xs bg-white h-8"
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* 2) Leg Umpire */}
-            <div className="p-2.5 rounded-lg bg-white border border-gray-200 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-800 flex items-center gap-1">
-                  <span className="w-4 h-4 rounded-full bg-gray-700 text-white flex items-center justify-center text-[10px] font-black">2</span>
-                  Leg Umpire
-                </span>
-                {legTeamObj && (
-                  <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                    {legTeamObj.name}
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label className="text-[10px] text-gray-500">From Neutral Team</Label>
-                  <Select
-                    value={legUmpireTeamId}
-                    onValueChange={(val) => {
-                      setLegUmpireTeamId(val)
-                      setLegUmpirePlayerId('')
-                      const t = teams.find((x) => x.id === val)
-                      if (t?.players && t.players.length > 0) {
-                        setLegUmpirePlayerId(t.players[0].id)
-                        setLegUmpireName(t.players[0].name)
-                      }
-                    }}
-                  >
-                    <SelectTrigger className="text-xs bg-white h-8"><SelectValue placeholder="Select neutral team" /></SelectTrigger>
-                    <SelectContent>
-                      {eligibleTeamsForLeg.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1">
-                  <Label className="text-[10px] text-gray-500">Umpire / Player Name</Label>
-                  {legTeamObj?.players && legTeamObj.players.length > 0 ? (
-                    <Select
-                      value={legUmpirePlayerId}
-                      onValueChange={(pId) => {
-                        setLegUmpirePlayerId(pId)
-                        const p = legTeamObj.players?.find((x) => x.id === pId)
-                        if (p) setLegUmpireName(p.name)
-                      }}
-                    >
-                      <SelectTrigger className="text-xs bg-white h-8"><SelectValue placeholder="Select official / player" /></SelectTrigger>
-                      <SelectContent>
-                        {legTeamObj.players.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.jerseyNumber !== null && p.jerseyNumber !== undefined ? `#${p.jerseyNumber} ` : ''}{p.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      value={legUmpireName}
-                      onChange={(e) => setLegUmpireName(e.target.value)}
-                      placeholder="Official full name"
-                      className="text-xs bg-white h-8"
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <UmpireOfficialsSection
+            title="Match Officials (Umpires)"
+            mainDraft={mainUmpire}
+            legDraft={legUmpire}
+            eligibleTeamsForMain={eligibleTeamsForMain}
+            eligibleTeamsForLeg={eligibleTeamsForLeg}
+            allTeams={teams}
+            onChangeMain={setMainUmpire}
+            onChangeLeg={setLegUmpire}
+            onSwap={swapRoles}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
             <div className="space-y-2 min-w-0">
@@ -846,22 +947,8 @@ function MatchFormDialog({
                   : Number(maxOversPerBowler) || (Number(overs) <= 5 ? 2 : undefined)
               const effectiveQuota = bowlerRule === 'ONE_MAX' ? 1 : null
               const totalOversVal = Number(overs) > 0 ? Number(overs) : 16
-              const mainUmpirePayload: MatchUmpire | null = mainUmpireName.trim()
-                ? {
-                    name: mainUmpireName.trim(),
-                    teamId: mainUmpireTeamId || null,
-                    teamName: mainTeamObj?.name ?? null,
-                    playerId: mainUmpirePlayerId || null,
-                  }
-                : null
-              const legUmpirePayload: MatchUmpire | null = legUmpireName.trim()
-                ? {
-                    name: legUmpireName.trim(),
-                    teamId: legUmpireTeamId || null,
-                    teamName: legTeamObj?.name ?? null,
-                    playerId: legUmpirePlayerId || null,
-                  }
-                : null
+              const mainUmpirePayload = toUmpirePayload(mainUmpire, teams)
+              const legUmpirePayload = toUmpirePayload(legUmpire, teams)
 
               onSubmit({
                 teamAId,
@@ -991,24 +1078,11 @@ export function StartInningsDialog({
   const effectiveTeams = teams && teams.length > 0 ? teams : allTeams
 
   // Umpires state: for innings 2, automatically swap roles from innings 1!
-  const [mainUmpireTeamId, setMainUmpireTeamId] = useState(() =>
-    isSecond ? (match.legUmpire?.teamId ?? '') : (match.mainUmpire?.teamId ?? '')
+  const [mainUmpire, setMainUmpire] = useState<UmpireDraft>(() =>
+    draftFromUmpire(isSecond ? match.legUmpire : match.mainUmpire)
   )
-  const [mainUmpirePlayerId, setMainUmpirePlayerId] = useState(() =>
-    isSecond ? (match.legUmpire?.playerId ?? '') : (match.mainUmpire?.playerId ?? '')
-  )
-  const [mainUmpireName, setMainUmpireName] = useState(() =>
-    isSecond ? (match.legUmpire?.name ?? '') : (match.mainUmpire?.name ?? '')
-  )
-
-  const [legUmpireTeamId, setLegUmpireTeamId] = useState(() =>
-    isSecond ? (match.mainUmpire?.teamId ?? '') : (match.legUmpire?.teamId ?? '')
-  )
-  const [legUmpirePlayerId, setLegUmpirePlayerId] = useState(() =>
-    isSecond ? (match.mainUmpire?.playerId ?? '') : (match.legUmpire?.playerId ?? '')
-  )
-  const [legUmpireName, setLegUmpireName] = useState(() =>
-    isSecond ? (match.mainUmpire?.name ?? '') : (match.legUmpire?.name ?? '')
+  const [legUmpire, setLegUmpire] = useState<UmpireDraft>(() =>
+    draftFromUmpire(isSecond ? match.mainUmpire : match.legUmpire)
   )
 
   // Live teams exclusion
@@ -1029,9 +1103,9 @@ export function StartInningsDialog({
         t.id !== match.teamA.id &&
         t.id !== match.teamB.id &&
         !effectiveLiveTeamIds.has(t.id) &&
-        (!legUmpireTeamId || t.id !== legUmpireTeamId)
+        (!legUmpire.teamId || t.id !== legUmpire.teamId)
     )
-  }, [effectiveTeams, match.teamA.id, match.teamB.id, effectiveLiveTeamIds, legUmpireTeamId])
+  }, [effectiveTeams, match.teamA.id, match.teamB.id, effectiveLiveTeamIds, legUmpire.teamId])
 
   const eligibleTeamsForLeg = useMemo(() => {
     return effectiveTeams.filter(
@@ -1039,25 +1113,13 @@ export function StartInningsDialog({
         t.id !== match.teamA.id &&
         t.id !== match.teamB.id &&
         !effectiveLiveTeamIds.has(t.id) &&
-        (!mainUmpireTeamId || t.id !== mainUmpireTeamId)
+        (!mainUmpire.teamId || t.id !== mainUmpire.teamId)
     )
-  }, [effectiveTeams, match.teamA.id, match.teamB.id, effectiveLiveTeamIds, mainUmpireTeamId])
-
-  const mainTeamObj = effectiveTeams.find((t) => t.id === mainUmpireTeamId)
-  const legTeamObj = effectiveTeams.find((t) => t.id === legUmpireTeamId)
+  }, [effectiveTeams, match.teamA.id, match.teamB.id, effectiveLiveTeamIds, mainUmpire.teamId])
 
   const swapRoles = () => {
-    const tempTeam = mainUmpireTeamId
-    const tempPlayer = mainUmpirePlayerId
-    const tempName = mainUmpireName
-
-    setMainUmpireTeamId(legUmpireTeamId)
-    setMainUmpirePlayerId(legUmpirePlayerId)
-    setMainUmpireName(legUmpireName)
-
-    setLegUmpireTeamId(tempTeam)
-    setLegUmpirePlayerId(tempPlayer)
-    setLegUmpireName(tempName)
+    setMainUmpire(legUmpire)
+    setLegUmpire(mainUmpire)
   }
 
   const battingTeamId = useMemo(() => {
@@ -1141,174 +1203,27 @@ export function StartInningsDialog({
             </div>
 
             {/* Match Officials / Umpires Section */}
-            <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 space-y-3 pt-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-[#7A1426]" />
-                  <Label className="font-bold text-xs text-gray-900">
-                    {isSecond ? 'Match Officials (Switched for Innings 2)' : 'Match Officials (Umpires)'}
-                  </Label>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={swapRoles}
-                  disabled={!mainUmpireName && !legUmpireName}
-                  className="h-6 text-[10px] font-bold text-[#7A1426] border-[#7A1426]/30 hover:bg-[#7A1426]/10 px-2 flex items-center gap-1 rounded-md"
-                >
-                  <ArrowLeftRight className="h-2.5 w-2.5" />
-                  Switch Roles (Main ↔ Leg)
-                </Button>
-              </div>
-
-              {isSecond && (
-                <div className="text-[10px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
-                  <UserCheck className="h-3 w-3 text-emerald-600 shrink-0" />
-                  <span>
-                    Roles automatically switched for Innings 2. You can also reassign neutral umpires below.
-                  </span>
-                </div>
-              )}
-
-              {/* 1) Main Umpire */}
-              <div className="p-2.5 rounded-lg bg-white border border-gray-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-gray-800 flex items-center gap-1">
-                    <span className="w-4 h-4 rounded-full bg-[#7A1426] text-white flex items-center justify-center text-[10px] font-black">1</span>
-                    Main Umpire
-                  </span>
-                  {mainTeamObj && (
-                    <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                      {mainTeamObj.name}
+            <UmpireOfficialsSection
+              title={isSecond ? 'Match Officials (Switched for Innings 2)' : 'Match Officials (Umpires)'}
+              helperBanner={
+                isSecond ? (
+                  <div className="text-[10px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+                    <UserCheck className="h-3 w-3 text-emerald-600 shrink-0" />
+                    <span>
+                      Roles automatically switched for Innings 2. You can reassign neutral umpires or edit custom names below.
                     </span>
-                  )}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <Label className="text-[10px] text-gray-500">From Neutral Team</Label>
-                    <Select
-                      value={mainUmpireTeamId}
-                      onValueChange={(val) => {
-                        setMainUmpireTeamId(val)
-                        setMainUmpirePlayerId('')
-                        const t = effectiveTeams.find((x) => x.id === val)
-                        if (t?.players && t.players.length > 0) {
-                          setMainUmpirePlayerId(t.players[0].id)
-                          setMainUmpireName(t.players[0].name)
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="text-xs bg-white h-8"><SelectValue placeholder="Select neutral team" /></SelectTrigger>
-                      <SelectContent>
-                        {eligibleTeamsForMain.map((t) => (
-                          <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                   </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-[10px] text-gray-500">Umpire / Player Name</Label>
-                    {mainTeamObj?.players && mainTeamObj.players.length > 0 ? (
-                      <Select
-                        value={mainUmpirePlayerId}
-                        onValueChange={(pId) => {
-                          setMainUmpirePlayerId(pId)
-                          const p = mainTeamObj.players?.find((x) => x.id === pId)
-                          if (p) setMainUmpireName(p.name)
-                        }}
-                      >
-                        <SelectTrigger className="text-xs bg-white h-8"><SelectValue placeholder="Select official / player" /></SelectTrigger>
-                        <SelectContent>
-                          {mainTeamObj.players.map((p) => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.jerseyNumber !== null && p.jerseyNumber !== undefined ? `#${p.jerseyNumber} ` : ''}{p.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Input
-                        value={mainUmpireName}
-                        onChange={(e) => setMainUmpireName(e.target.value)}
-                        placeholder="Official full name"
-                        className="text-xs bg-white h-8"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* 2) Leg Umpire */}
-              <div className="p-2.5 rounded-lg bg-white border border-gray-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-gray-800 flex items-center gap-1">
-                    <span className="w-4 h-4 rounded-full bg-gray-700 text-white flex items-center justify-center text-[10px] font-black">2</span>
-                    Leg Umpire
-                  </span>
-                  {legTeamObj && (
-                    <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                      {legTeamObj.name}
-                    </span>
-                  )}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <Label className="text-[10px] text-gray-500">From Neutral Team</Label>
-                    <Select
-                      value={legUmpireTeamId}
-                      onValueChange={(val) => {
-                        setLegUmpireTeamId(val)
-                        setLegUmpirePlayerId('')
-                        const t = effectiveTeams.find((x) => x.id === val)
-                        if (t?.players && t.players.length > 0) {
-                          setLegUmpirePlayerId(t.players[0].id)
-                          setLegUmpireName(t.players[0].name)
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="text-xs bg-white h-8"><SelectValue placeholder="Select neutral team" /></SelectTrigger>
-                      <SelectContent>
-                        {eligibleTeamsForLeg.map((t) => (
-                          <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-[10px] text-gray-500">Umpire / Player Name</Label>
-                    {legTeamObj?.players && legTeamObj.players.length > 0 ? (
-                      <Select
-                        value={legUmpirePlayerId}
-                        onValueChange={(pId) => {
-                          setLegUmpirePlayerId(pId)
-                          const p = legTeamObj.players?.find((x) => x.id === pId)
-                          if (p) setLegUmpireName(p.name)
-                        }}
-                      >
-                        <SelectTrigger className="text-xs bg-white h-8"><SelectValue placeholder="Select official / player" /></SelectTrigger>
-                        <SelectContent>
-                          {legTeamObj.players.map((p) => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.jerseyNumber !== null && p.jerseyNumber !== undefined ? `#${p.jerseyNumber} ` : ''}{p.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Input
-                        value={legUmpireName}
-                        onChange={(e) => setLegUmpireName(e.target.value)}
-                        placeholder="Official full name"
-                        className="text-xs bg-white h-8"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+                ) : undefined
+              }
+              mainDraft={mainUmpire}
+              legDraft={legUmpire}
+              eligibleTeamsForMain={eligibleTeamsForMain}
+              eligibleTeamsForLeg={eligibleTeamsForLeg}
+              allTeams={effectiveTeams}
+              onChangeMain={setMainUmpire}
+              onChangeLeg={setLegUmpire}
+              onSwap={swapRoles}
+            />
           </div>
         )}
         <DialogFooter>
@@ -1317,22 +1232,8 @@ export function StartInningsDialog({
             className="bg-[#7A1426] hover:bg-[#5E0E1D]"
             disabled={!strikerId || !nonStrikerId || !bowlerId || strikerId === nonStrikerId}
             onClick={() => {
-              const mainUmpirePayload: MatchUmpire | null = mainUmpireName.trim()
-                ? {
-                    name: mainUmpireName.trim(),
-                    teamId: mainUmpireTeamId || null,
-                    teamName: effectiveTeams.find((t) => t.id === mainUmpireTeamId)?.name ?? null,
-                    playerId: mainUmpirePlayerId || null,
-                  }
-                : null
-              const legUmpirePayload: MatchUmpire | null = legUmpireName.trim()
-                ? {
-                    name: legUmpireName.trim(),
-                    teamId: legUmpireTeamId || null,
-                    teamName: effectiveTeams.find((t) => t.id === legUmpireTeamId)?.name ?? null,
-                    playerId: legUmpirePlayerId || null,
-                  }
-                : null
+              const mainUmpirePayload = toUmpirePayload(mainUmpire, effectiveTeams)
+              const legUmpirePayload = toUmpirePayload(legUmpire, effectiveTeams)
 
               onSubmit({
                 strikerId,
