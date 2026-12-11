@@ -229,7 +229,7 @@ export function HomePage({
         {/* Background Batsman Graphic */}
         <img
           src="/npl-hero-banner.jpg"
-          alt="Alliance Premier League Cricket"
+          alt="Rifah Premier League Cricket"
           fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover object-right select-none pointer-events-none"
         />
@@ -247,7 +247,7 @@ export function HomePage({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7A1426]/10 border border-[#7A1426]/25 text-[#7A1426] text-xs font-black uppercase tracking-wider">
               <span className="w-2 h-2 rounded-full bg-[#7A1426] animate-pulse" />
-              <span>APL 2026 &bull; Season 9 Official Portal</span>
+              <span>RPL 2026 &bull; Season 9 Official Portal</span>
             </span>
             {live.length > 0 && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold tracking-wide">
@@ -259,10 +259,10 @@ export function HomePage({
 
           {/* Headline & Branding */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7">
-            <AplLogo size="xl" className="shrink-0 self-start sm:self-center drop-shadow-sm" alt="APL Season 9 Official Crest" />
+            <AplLogo size="xl" className="shrink-0 self-start sm:self-center drop-shadow-sm" alt="RPL Season 9 Official Crest" />
             <div className="space-y-1.5">
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#111827] tracking-tight leading-[1.08]">
-                Alliance Premier League
+                Rifah Premier League
               </h1>
               <p className="text-base sm:text-lg font-bold text-[#7A1426]">
                 The Premier Turf Cricket Championship 2026
@@ -852,7 +852,7 @@ export function HomePage({
                   </div>
                   <div>
                     <div className="text-base font-black text-[#111827]">{topBatter.name}</div>
-                    <div className="text-xs text-gray-500 font-semibold">{topBatter.team?.name || 'APL All-Star'}</div>
+                    <div className="text-xs text-gray-500 font-semibold">{topBatter.team?.name || 'RPL All-Star'}</div>
                   </div>
                 </div>
 
@@ -907,7 +907,7 @@ export function HomePage({
                   </div>
                   <div>
                     <div className="text-base font-black text-[#111827]">{topBowler.name}</div>
-                    <div className="text-xs text-gray-500 font-semibold">{topBowler.team?.name || 'APL All-Star'}</div>
+                    <div className="text-xs text-gray-500 font-semibold">{topBowler.team?.name || 'RPL All-Star'}</div>
                   </div>
                 </div>
 
@@ -962,7 +962,7 @@ export function HomePage({
                   </div>
                   <div>
                     <div className="text-base font-black text-[#111827]">{topSixes.name}</div>
-                    <div className="text-xs text-gray-500 font-semibold">{topSixes.team?.name || 'APL All-Star'}</div>
+                    <div className="text-xs text-gray-500 font-semibold">{topSixes.team?.name || 'RPL All-Star'}</div>
                   </div>
                 </div>
 

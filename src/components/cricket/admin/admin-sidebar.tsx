@@ -151,7 +151,8 @@ export function AdminSidebar({
                 size="xs"
                 variant="dark"
                 showText={false}
-                title="APL"
+                title="RPL"
+                imgClassName="h-4 w-auto max-w-[32px]"
               />
             </div>
 
@@ -167,13 +168,13 @@ export function AdminSidebar({
               type="button"
               onClick={() => navigate('/')}
               className="flex items-center gap-2.5 text-left cursor-pointer focus:outline-none transition-all duration-300 min-w-0"
-              title="APL Cricket Tournament"
+              title="RPL Cricket Tournament"
             >
               <NplLogo
                 size="xs"
                 variant="dark"
                 showText={true}
-                title="APL"
+                title="RPL"
                 subtitle={isScorerMode ? 'Scorer Panel' : 'Admin Panel'}
               />
             </button>
@@ -404,8 +405,9 @@ export function AdminSidebar({
           size="sm"
           variant="dark"
           showText
-          title="APL"
+          title="RPL"
           subtitle={isScorerMode ? 'Scorer Panel' : 'Admin Panel'}
+          imgClassName="h-7 max-w-[100px]"
         />
         <button
           type="button"

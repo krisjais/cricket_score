@@ -1,5 +1,5 @@
 // ============================================================================
-// Nexcore Premier League (NPL) - Standard Web Push Service Worker
+// Rifah Premier League (RPL) - Standard Web Push Service Worker
 // Standard Web Push API only (zero native mobile SDKs or third-party wrappers)
 // ============================================================================
 
@@ -20,25 +20,25 @@ self.addEventListener('push', (event) => {
       data = event.data.json()
     } catch (e) {
       data = {
-        title: 'Nexcore Premier League',
+        title: 'Rifah Premier League',
         body: event.data.text() || 'New announcement published',
       }
     }
   } else {
     data = {
-      title: 'Nexcore Premier League',
+      title: 'Rifah Premier League',
       body: 'New team announcement published',
     }
   }
 
-  const title = data.title || 'NPL Team Announcement'
+  const title = data.title || 'RPL Team Announcement'
   const isUrgent = data.priority === 'URGENT'
 
   const options = {
     body: data.body || data.content || 'Your team captain has posted an update.',
-    icon: '/apl-icon-s9.png',
-    badge: '/apl-icon-s9.png',
-    tag: data.tag || `npl-announcement-${data.announcementId || Date.now()}`,
+    icon: '/rpl-icon.png',
+    badge: '/rpl-icon.png',
+    tag: data.tag || `rpl-announcement-${data.announcementId || Date.now()}`,
     data: {
       url: data.url || '/player/dashboard?tab=notifications',
       announcementId: data.announcementId || null,

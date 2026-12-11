@@ -5,14 +5,14 @@ import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { DevtoolsBanner } from "@/components/cricket/devtools-banner";
 
 export const metadata: Metadata = {
-  title: "Alliance Premier League — Live Cricket Scoring",
+  title: "Rifah Premier League — Live Cricket Scoring",
   description:
-    "Official Alliance Premier League match center with real-time ball-by-ball scoring, live scorecards, points table, and umpire console.",
-  keywords: ["Alliance Premier League", "APL", "cricket", "live score", "cricket scoring", "scorecard"],
+    "Official Rifah Premier League match center with real-time ball-by-ball scoring, live scorecards, points table, and umpire console.",
+  keywords: ["Rifah Premier League", "RPL", "cricket", "live score", "cricket scoring", "scorecard"],
   icons: {
-    icon: [{ url: "/apl-icon-s9.png", type: "image/png", sizes: "192x192" }],
-    shortcut: "/apl-icon-s9.png",
-    apple: "/apl-icon-s9.png",
+    icon: [{ url: "/rpl-icon.png", type: "image/png", sizes: "192x192" }],
+    shortcut: "/rpl-icon.png",
+    apple: "/rpl-icon.png",
   },
 };
 

@@ -285,7 +285,7 @@ export function NplPageTransition({
             {/* Broadcast Category Pill */}
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F5C451]/50 bg-[#7A1426]/85 px-3.5 py-1 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#FDE68A] shadow-md">
               <Award className="w-3.5 h-3.5 text-[#F5C451]" aria-hidden="true" />
-              <span>APL Season 9 • Honors &amp; Awards</span>
+              <span>RPL Season 9 • Honors &amp; Awards</span>
               <Sparkles className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
             </div>
 
@@ -353,14 +353,14 @@ export function NplPageTransition({
                 className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full border border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent animate-pulse"
               />
 
-              {/* APL 3D Crest with Specular Sheen */}
+              {/* RPL Crest with Specular Sheen */}
               <div className="relative overflow-hidden rounded-3xl p-3">
                 <AplLogo
                   size="2xl"
                   variant="dark"
                   priority
-                  alt="APL Season 9 Crest"
-                  imgClassName="h-32 sm:h-38 drop-shadow-[0_12px_36px_rgba(122,20,38,0.85)]"
+                  alt="RPL Season 9 Crest"
+                  imgClassName="h-16 sm:h-20 max-w-[78vw]"
                 />
 
                 {/* Specular sheen beam */}
@@ -374,7 +374,7 @@ export function NplPageTransition({
             {/* Broadcast Category Pill */}
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#7A1426]/60 bg-[#7A1426]/80 px-3.5 py-1 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#FDE68A] shadow-md">
               <Shield className="w-3.5 h-3.5 text-[#F5C451]" aria-hidden="true" />
-              <span>Alliance Premier League • Portal</span>
+              <span>Rifah Premier League • Portal</span>
               <LogIn className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
             </div>
 

@@ -18,12 +18,12 @@ interface LogoProps {
 }
 
 const SIZE_MAP: Record<LogoSize, string> = {
-  xs: 'h-8',
-  sm: 'h-9 sm:h-10',
-  md: 'h-12',
-  lg: 'h-20',
-  xl: 'h-24',
-  '2xl': 'h-28 xl:h-32',
+  xs: 'h-7',
+  sm: 'h-8 sm:h-9',
+  md: 'h-11',
+  lg: 'h-16',
+  xl: 'h-20',
+  '2xl': 'h-24 xl:h-28',
 }
 
 export function NplLogo({
@@ -31,34 +31,38 @@ export function NplLogo({
   className = '',
   imgClassName = '',
   showText = false,
-  title = 'Alliance Premier League',
+  title = 'Rifah Premier League',
   subtitle = 'Cricket Tournament',
   variant = 'light',
   lazy = false,
   priority = false,
   alt,
 }: LogoProps) {
-  const resolvedAlt = alt ?? (showText ? '' : `${title} — APL Season 9 Logo`)
+  const resolvedAlt = alt ?? (showText ? '' : `${title} — RPL Season 9 Logo`)
 
   return (
     <div className={cn('inline-flex max-w-full min-w-0 items-center gap-2 sm:gap-2.5', className)}>
-      <picture className="inline-flex shrink-0 items-center justify-center">
-        <source srcSet="/apl-logo-s9.avif" type="image/avif" />
-        <source srcSet="/apl-logo-s9.webp" type="image/webp" />
+      <picture
+        className={cn(
+          'inline-flex shrink-0 items-center justify-center overflow-hidden',
+          variant === 'dark'
+            ? 'rounded-xl bg-white/95 px-2 py-1 shadow-[0_6px_16px_rgba(0,0,0,0.35)]'
+            : 'rounded-lg bg-white px-1 py-0.5'
+        )}
+      >
+        <source srcSet="/rpl-logo.avif" type="image/avif" />
+        <source srcSet="/rpl-logo.webp" type="image/webp" />
         <img
-          src="/apl-logo-s9.png"
+          src="/rpl-logo.png"
           alt={resolvedAlt}
-          width={415}
-          height={575}
+          width={846}
+          height={307}
           decoding="async"
           loading={lazy ? 'lazy' : undefined}
           fetchPriority={priority ? 'high' : undefined}
           className={cn(
-            'w-auto object-contain select-none pointer-events-none',
+            'w-auto max-w-full object-contain select-none pointer-events-none',
             SIZE_MAP[size],
-            variant === 'dark'
-              ? 'drop-shadow-[0_6px_16px_rgba(0,0,0,0.45)]'
-              : 'drop-shadow-[0_2px_4px_rgba(17,24,39,0.2)]',
             imgClassName
           )}
         />

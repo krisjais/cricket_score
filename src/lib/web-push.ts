@@ -1,5 +1,5 @@
 // ============================================================================
-// Alliance Premier League - Web Push Client Helper
+// Rifah Premier League - Web Push Client Helper
 // Standard Web Push API only (zero native mobile SDKs)
 // ============================================================================
 

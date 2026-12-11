@@ -245,7 +245,7 @@ function AuthSplitLayout({
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 className="mb-5"
               >
-                <AplLogo size="2xl" variant="dark" priority alt="APL Season 9 Official Crest" />
+                <AplLogo size="2xl" variant="dark" priority alt="RPL Season 9 Official Crest" imgClassName="h-16 xl:h-20 max-w-[260px]" />
               </motion.div>
 
               <p className="text-xs font-semibold tracking-[0.28em] uppercase text-slate-300/90">
@@ -255,7 +255,7 @@ function AuthSplitLayout({
                 {activeTab === 'SIGN_IN' ? 'Account Portal' : 'Player Portal'}
               </h2>
               <p className="mt-2 font-serif text-xl xl:text-2xl font-semibold text-[#F5C451]">
-                Alliance Premier League
+                Rifah Premier League
               </p>
               <p className="mt-4 max-w-[270px] text-xs sm:text-[13px] leading-relaxed text-slate-300/80">
                 {activeTab === 'SIGN_IN'
@@ -280,10 +280,10 @@ function AuthSplitLayout({
         >
           <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <AplLogo size="md" variant="dark" priority alt="APL Season 9 Official Crest" />
+              <AplLogo size="md" variant="dark" priority alt="RPL Season 9 Official Crest" imgClassName="h-8 sm:h-10 max-w-[140px]" />
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F5C451]">
-                  Alliance Premier League
+                  Rifah Premier League
                 </p>
                 <p className="font-serif text-lg font-bold text-white leading-tight">
                   {activeTab === 'SIGN_IN' ? 'Account Portal' : 'Player Portal'}
@@ -1080,7 +1080,7 @@ export function PlayerRegisterPage({
         onSessionSync?.({ user: res.user as any, player: res.player as any })
       }
       await onAuthenticated()
-      toast.success('Registration complete! Welcome to Alliance Premier League.')
+      toast.success('Registration complete! Welcome to Rifah Premier League.')
       navigate('/player/dashboard')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Registration failed'

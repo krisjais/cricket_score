@@ -41,15 +41,15 @@ export function SplashLoadingFallback() {
           size="2xl"
           variant="dark"
           priority
-          alt="APL Season 9 Crest"
-          imgClassName="h-36 sm:h-44 xl:h-48"
+          alt="RPL Season 9 Crest"
+          imgClassName="h-16 sm:h-20 xl:h-24 max-w-[76vw]"
         />
       </div>
       <p className="text-sm font-extrabold uppercase tracking-[0.26em] text-[#F5C451]">
-        Alliance Premier League
+        Rifah Premier League
       </p>
       <p className="mt-1.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-slate-300/80">
-        Entering APL Season 9 Arena...
+        Entering RPL Season 9 Arena...
       </p>
     </div>
   )
@@ -134,7 +134,7 @@ export function PortalSplashScreen({
       ref={rootRef}
       data-closing={closing ? 'true' : 'false'}
       role="region"
-      aria-label="APL Season 9 Arena Intro"
+      aria-label="RPL Season 9 Arena Intro"
       className="portal-splash-root fixed inset-0 z-[100] flex flex-col overflow-hidden select-none"
     >
       {/* Solid Opaque Left & Right Parting Stadium Tunnel Gates (overlap slightly by 1px to avoid seam bleed) */}
@@ -349,14 +349,14 @@ export function PortalSplashScreen({
             }}
           />
 
-          {/* Central Command APL Season 9 Logo + Specular Metallic Sheen */}
+          {/* Central Command RPL Season 9 Logo + Specular Metallic Sheen */}
           <div className="splash-crest-impact relative overflow-hidden rounded-3xl p-2">
             <AplLogo
               size="2xl"
               variant="dark"
               priority
-              alt="APL Season 9 Official Crest"
-              imgClassName="h-44 sm:h-52 xl:h-56 drop-shadow-[0_16px_38px_rgba(245,196,81,0.42)]"
+              alt="RPL Season 9 Official Crest"
+              imgClassName="h-20 sm:h-24 xl:h-28 max-w-[80vw]"
             />
             <div
               aria-hidden="true"
@@ -379,7 +379,7 @@ export function PortalSplashScreen({
           style={{ ['--reveal-delay' as string]: '0.24s' }}
         >
           <span className="bg-gradient-to-r from-white via-[#FDE68A] to-[#F5C451] bg-clip-text text-transparent">
-            Alliance Premier League
+            Rifah Premier League
           </span>
         </p>
 

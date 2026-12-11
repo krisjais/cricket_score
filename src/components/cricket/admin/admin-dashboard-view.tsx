@@ -48,7 +48,7 @@ export function AdminDashboardView({
 }: AdminDashboardViewProps) {
   const [teamsCount, setTeamsCount] = useState<number>(0)
   const [loading, setLoading] = useState(true)
-  const [season, setSeason] = useState('APL 2026')
+  const [season, setSeason] = useState('RPL 2026')
   const [notifOpen, setNotifOpen] = useState(false)
 
   // Lock background body scrolling completely when notification modal is open
@@ -105,7 +105,7 @@ export function AdminDashboardView({
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#7A1426]/10 text-[#7A1426] border border-[#7A1426]/20">
               <span className="w-1.5 h-1.5 rounded-full bg-[#7A1426]" />
-              Alliance Premier League
+              Rifah Premier League
             </span>
             {liveCount > 0 ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-600 text-[10px] font-extrabold tracking-wide">
@@ -139,7 +139,7 @@ export function AdminDashboardView({
               </div>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="APL 2026">APL 2026</SelectItem>
+              <SelectItem value="RPL 2026">RPL 2026</SelectItem>
               <SelectItem value="Season 8">Season 8</SelectItem>
             </SelectContent>
           </Select>
